@@ -320,3 +320,68 @@ export function createSeedState(today: string): AppState {
   ];
   return state;
 }
+
+const notBuilt = (): never => {
+  throw new Error("Not built yet");
+};
+
+type RegisterVehicleInput = { make: string; model: string; color: string; plate: string; seats: number };
+
+export function maskCnic(cnic: string): string | null {
+  void cnic;
+  return notBuilt();
+}
+
+export function normalizeLicense(value: string): string | null {
+  void value;
+  return notBuilt();
+}
+
+export function normalizePlate(value: string): string | null {
+  void value;
+  return notBuilt();
+}
+
+export function registerDriver(
+  state: AppState,
+  input: {
+    userId: string;
+    cnic: string;
+    licenseNo: string;
+    vehicle: RegisterVehicleInput;
+    now?: string;
+  },
+): Result<{ driver: DriverProfile; vehicle: Vehicle }> {
+  void state;
+  void input;
+  return notBuilt();
+}
+
+export function verifyDriver(
+  state: AppState,
+  userId: string,
+  now?: string,
+): Result<{ driver: DriverProfile; vehicle: Vehicle }> {
+  void state;
+  void userId;
+  void now;
+  return notBuilt();
+}
+
+export function driverForUser(state: AppState, userId: string): DriverProfile | undefined {
+  void state;
+  void userId;
+  return notBuilt();
+}
+
+export function vehicleForDriver(state: AppState, driverId: string): Vehicle | undefined {
+  void state;
+  void driverId;
+  return notBuilt();
+}
+
+export function canPublishRides(state: AppState, userId: string): boolean {
+  void state;
+  void userId;
+  return notBuilt();
+}
