@@ -20,8 +20,8 @@ After deploying to Vercel, a first pass in a real browser found three demo probl
 
 ## 4. Acceptance criteria
 - R42-a: Given a seed for `2026-12-25`, then both seeded drivers' `verifiedAt` and both seeded rides' `createdAt` are `"2026-12-24T18:00:00.000Z"`, and seeded booking `b-1` has `createdAt: "2026-12-24T18:30:00.000Z"`.
-- R42-b: Given the seed for `2026-12-25` and Sara books 1 seat on `r-1` with `now` `"2026-12-25T09:00:00.000Z"` (before the old seed time), her bookings are newest first as `["b-2", "b-1"]`; Ahmed's driver bookings are also `["b-2", "b-1"]`.
-- R42-c: Given the seed for `2026-12-25` and Ahmed publishes a valid ride with `now` `"2026-12-25T09:00:00.000Z"`, his rides are newest first as `["r-3", "r-1"]`.
+- R42-b: Given the seed for `2026-12-25` and Sara books 1 seat on `r-1` with `now` `"2026-12-25T04:00:00.000Z"` (earlier than the old seed booking time), her bookings are newest first as `["b-2", "b-1"]`; Ahmed's driver bookings are also `["b-2", "b-1"]`.
+- R42-c: Given the seed for `2026-12-25` and Ahmed publishes a valid ride with `now` `"2026-12-25T04:00:00.000Z"` (earlier than the old seed ride time), his rides are newest first as `["r-3", "r-1"]`.
 - R42-d: Given the day before a date, when the date is `"2026-01-01"`, then the previous day is `"2025-12-31"`; for `"2024-03-01"`, the previous day is `"2024-02-29"` (leap year).
 - R43 and R44 are checked by hand in the browser (map on `/rides/r-1` with default towns shows one label per town and no duplicate pickup/drop label; choosing NIPA shows one pickup label; `/search` header shows no duplicate My bookings or Dashboard link).
 
