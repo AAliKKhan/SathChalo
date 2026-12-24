@@ -1,0 +1,124 @@
+"use client";
+
+import { useEffect, useSyncExternalStore } from "react";
+import {
+  STATE_VERSION,
+  createSeedState,
+  demoLogin,
+  login,
+  logout,
+  todayISO,
+  type AppState,
+  type Result,
+  type Role,
+  type User,
+} from "./sathchalo";
+
+const STORAGE_KEY = "sathchalo:v1";
+
+let current: AppState | null = null;
+const listeners = new Set<() => void>();
+
+function emit() {
+  for (const listener of listeners) listener();
+}
+
+function persist(state: AppState) {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Storage may be unavailable (private mode or quota); the demo keeps working in memory.
+  }
+}
+
+function isAppState(value: unknown): value is AppState {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<AppState>;
+  return (
+    candidate.version === STATE_VERSION &&
+    Array.isArray(candidate.users) &&
+    Array.isArray(candidate.drivers) &&
+    Array.isArray(candidate.vehicles) &&
+    Array.isArray(candidate.rides) &&
+    Array.isArray(candidate.bookings)
+  );
+}
+
+function load(): AppState {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed: unknown = JSON.parse(raw);
+      if (isAppState(parsed)) return parsed;
+    }
+  } catch {
+    // Fall through to a fresh seed.
+  }
+  const seed = createSeedState(todayISO());
+  persist(seed);
+  return seed;
+}
+
+function ensure(): AppState {
+  if (!current) {
+    current = load();
+    emit();
+  }
+  return current;
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function getSnapshot(): AppState | null {
+  return current;
+}
+
+function getServerSnapshot(): AppState | null {
+  return null;
+}
+
+export function useAppState(): { state: AppState | null; hydrated: boolean } {
+  const state = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  useEffect(() => {
+    ensure();
+  }, []);
+  return { state, hydrated: state !== null };
+}
+
+function commit(next: AppState) {
+  current = next;
+  persist(next);
+  emit();
+}
+
+function run<T>(fn: (state: AppState) => Result<T>): Result<T> {
+  const res = fn(ensure());
+  if (res.ok) commit(res.state);
+  return res;
+}
+
+const nowISO = () => new Date().toISOString();
+
+export const actions = {
+  login(input: { role: Role; phone: string; name?: string; otp: string }): Result<User> {
+    return run((state) => login(state, { ...input, now: nowISO() }));
+  },
+  demoLogin(role: Role): Result<User> {
+    return run((state) => demoLogin(state, role));
+  },
+  logout() {
+    commit(logout(ensure()));
+  },
+  resetDemo() {
+    commit(createSeedState(todayISO()));
+  },
+};
+
+export function currentState(): AppState {
+  return ensure();
+}
