@@ -1,7 +1,7 @@
 # Spec: Accounts, sign-in and demo data
 
 - Feature: 01 Accounts
-- Status: Checked
+- Status: Done
 
 > A spec says WHAT and WHY. Do not write code, file names or libraries here.
 
