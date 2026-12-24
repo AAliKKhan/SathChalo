@@ -16,6 +16,9 @@ Keep the fixes small and inside the existing files. Add a private pure date help
 | `lib/sathchalo.ts` | Changed | `previousDayISO` helper + seed timestamps (R42) |
 | `components/RouteMap.tsx` | Changed | No duplicate pickup/drop markers/labels, text halo (R43) |
 | `app/search/page.tsx` | Changed | Remove duplicate page-head action (R44) |
+| `app/bookings/page.tsx` | Changed | Cancelled receipt total wording (R45) |
+| `app/driver/dashboard/page.tsx` | Changed | Cancelled booking shows not earned and refund (R45) |
+| `app/page.tsx` | Changed | Landing card title and copy (R45) |
 
 ## 3. Data
 Seed timestamps become:
@@ -30,6 +33,9 @@ Seed timestamps become:
 ## 5. Screens
 - Ride detail map: pickup marker/label drawn only when `pickupAreaId` differs from both route towns; drop marker/label only when `dropAreaId` differs from both route towns. Text elements get `paintOrder="stroke"`, white stroke and rounded joins.
 - Search page: remove the right-hand role-based link from `.page-head`.
+- Bookings page: cancelled receipt total uses refunded/nothing-charged wording and amount; confirmed totals unchanged.
+- Driver dashboard booking side: confirmed rows show "You earn"; cancelled rows show "Not earned — cancelled" plus refund when refunded.
+- Landing feature card: retitle "Full bookings can cancel" to "Cancel to free the seats" and clarify copy.
 
 ## 6. Test plan
 - `tests/05-deploy-fixes.test.ts`: R42-a (seed timestamp fields), R42-b (new booking sorts before b-1 for passenger and driver), R42-c (new ride sorts before r-1), R42-d (year and leap-day rollover).
