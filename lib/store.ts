@@ -7,11 +7,15 @@ import {
   demoLogin,
   login,
   logout,
+  registerDriver as registerDriverRule,
   todayISO,
+  verifyDriver as verifyDriverRule,
   type AppState,
+  type DriverProfile,
   type Result,
   type Role,
   type User,
+  type Vehicle,
 } from "./sathchalo";
 
 const STORAGE_KEY = "sathchalo:v1";
@@ -110,6 +114,17 @@ export const actions = {
   },
   demoLogin(role: Role): Result<User> {
     return run((state) => demoLogin(state, role));
+  },
+  registerDriver(input: {
+    userId: string;
+    cnic: string;
+    licenseNo: string;
+    vehicle: { make: string; model: string; color: string; plate: string; seats: number };
+  }): Result<{ driver: DriverProfile; vehicle: Vehicle }> {
+    return run((state) => registerDriverRule(state, { ...input, now: nowISO() }));
+  },
+  verifyDriver(userId: string): Result<{ driver: DriverProfile; vehicle: Vehicle }> {
+    return run((state) => verifyDriverRule(state, userId, nowISO()));
   },
   logout() {
     commit(logout(ensure()));
