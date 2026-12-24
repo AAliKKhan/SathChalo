@@ -1,7 +1,7 @@
 # Spec: Driver registration and verification
 
 - Feature: 02 Driver registration
-- Status: Checked
+- Status: Done
 
 > A spec says WHAT and WHY. Do not write code, file names or libraries here.
 

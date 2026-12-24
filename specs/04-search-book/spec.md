@@ -1,7 +1,7 @@
 # Spec: Search and book rides
 
 - Feature: 04 Search and booking
-- Status: Checked
+- Status: Done
 
 > A spec says WHAT and WHY. Do not write code, file names or libraries here.
 
