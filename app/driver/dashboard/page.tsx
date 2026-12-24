@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { actions } from "@/lib/store";
-import { driverForUser, vehicleForDriver } from "@/lib/sathchalo";
+import { driverForUser, ridesForDriver, vehicleForDriver } from "@/lib/sathchalo";
 import { PageLoading, useRequireRole } from "@/components/RoleGate";
+import { RideCard } from "@/components/RideCard";
 import { CarIcon, CheckIcon, ShieldIcon } from "@/components/icons";
 
 export default function DriverDashboardPage() {
@@ -23,6 +24,9 @@ export default function DriverDashboardPage() {
 
   const profile = driverForUser(state, user.id);
   const vehicle = vehicleForDriver(state, user.id);
+  const rides = ridesForDriver(state, user.id);
+  const activeRides = rides.filter((r) => r.status === "active");
+  const openSeats = activeRides.reduce((sum, r) => sum + r.seatsAvailable, 0);
 
   function resetDemo() {
     actions.resetDemo();
@@ -45,18 +49,19 @@ export default function DriverDashboardPage() {
             </span>
             <h1 className="page-title mt-2">Welcome, {user.name}</h1>
             <p className="page-lead">
-              Your daily route, seats and bookings live here. Publish a ride and let passengers book
-              the empty seats.
+              Publish your daily route and let passengers book the empty seats.
             </p>
           </div>
           <div className="row row-wrap">
             <button type="button" className="btn btn-ghost btn-sm" onClick={resetDemo}>
               Reset demo data
             </button>
-            <Link href="/driver/rides/new" className="btn btn-primary">
-              <CarIcon />
-              Publish a ride
-            </Link>
+            {profile?.status === "verified" && vehicle?.verified ? (
+              <Link href="/driver/rides/new" className="btn btn-primary">
+                <CarIcon />
+                Publish a ride
+              </Link>
+            ) : null}
           </div>
         </div>
 
@@ -132,6 +137,68 @@ export default function DriverDashboardPage() {
               </p>
             </div>
 
+            <div className="stat-grid">
+              <div className="stat-card">
+                <div className="stat-label">My rides</div>
+                <div className="stat-value">{rides.length}</div>
+                <div className="stat-note">Newest first below</div>
+              </div>
+              <div className="stat-card">
+                <div className="stat-label">Active rides</div>
+                <div className="stat-value">{activeRides.length}</div>
+                <div className="stat-note">Open for bookings</div>
+              </div>
+              <div className="stat-card">
+                <div className="stat-label">Seats open</div>
+                <div className="stat-value">{openSeats}</div>
+                <div className="stat-note">Across active rides</div>
+              </div>
+              <div className="stat-card">
+                <div className="stat-label">Vehicle seats</div>
+                <div className="stat-value">{vehicle.seats}</div>
+                <div className="stat-note">
+                  {vehicle.make} {vehicle.model} · {vehicle.plate}
+                </div>
+              </div>
+            </div>
+
+            <section>
+              <div className="section-head">
+                <div>
+                  <h2 className="section-title">My rides</h2>
+                  <p className="section-lead">
+                    Passengers searching these towns on matching dates will see these rides.
+                  </p>
+                </div>
+                <Link href="/driver/rides/new" className="btn btn-primary">
+                  <CarIcon />
+                  Publish a ride
+                </Link>
+              </div>
+
+              {rides.length === 0 ? (
+                <div className="empty">
+                  <div className="empty-icon">
+                    <CarIcon />
+                  </div>
+                  <h3 className="empty-title">No rides published yet</h3>
+                  <p className="empty-text">
+                    Publish your first ride with your towns, time, seats, fare and pickup/drop
+                    radius.
+                  </p>
+                  <Link href="/driver/rides/new" className="btn btn-primary">
+                    Publish your first ride
+                  </Link>
+                </div>
+              ) : (
+                <div className="stack">
+                  {rides.map((ride) => (
+                    <RideCard key={ride.id} ride={ride} />
+                  ))}
+                </div>
+              )}
+            </section>
+
             <section className="card card-pad">
               <div className="row-between row-wrap">
                 <div>
@@ -157,18 +224,6 @@ export default function DriverDashboardPage() {
                 </div>
               </div>
             </section>
-
-            <div className="card card-pad row-between row-wrap">
-              <div>
-                <h2 className="card-title">Ready for your first ride?</h2>
-                <p className="muted small mt-2">
-                  Set your towns, time, schedule, seats, fare and pickup/drop radius.
-                </p>
-              </div>
-              <Link href="/driver/rides/new" className="btn btn-primary">
-                Publish a ride
-              </Link>
-            </div>
           </div>
         )}
       </div>
