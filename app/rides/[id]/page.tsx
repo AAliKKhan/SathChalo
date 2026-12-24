@@ -42,6 +42,8 @@ export default function RideDetailPage() {
   const [dropChoice, setDropChoice] = useState("");
   const [seats, setSeats] = useState("1");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
+  const [childName, setChildName] = useState("");
+  const [childGrade, setChildGrade] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<Booking | null>(null);
 
@@ -114,6 +116,8 @@ export default function RideDetailPage() {
       seats: seatCount,
       travelDate,
       paymentMethod,
+      childName: ride.category === "school" ? childName : undefined,
+      childGrade: ride.category === "school" ? childGrade : undefined,
     });
     if (!res.ok) {
       setError(res.error);
@@ -481,6 +485,36 @@ export default function RideDetailPage() {
                     </label>
                   </div>
                 </div>
+
+                {ride.category === "school" && (
+                  <div className="card card-pad" style={{ background: "var(--teal-light)" }}>
+                    <h3 className="card-title">School ride details</h3>
+                    <div className="field">
+                      <label className="label" htmlFor="child-name">
+                        Child's name
+                      </label>
+                      <input
+                        id="child-name"
+                        className="input"
+                        value={childName}
+                        onChange={(e) => setChildName(e.target.value)}
+                        placeholder="e.g. Ayaan Khan"
+                      />
+                    </div>
+                    <div className="field">
+                      <label className="label" htmlFor="child-grade">
+                        Grade / Class
+                      </label>
+                      <input
+                        id="child-grade"
+                        className="input"
+                        value={childGrade}
+                        onChange={(e) => setChildGrade(e.target.value)}
+                        placeholder="e.g. Grade 4"
+                      />
+                    </div>
+                  </div>
+                )}
 
                 <div className="stack" style={{ gap: 6 }}>
                   <span className="label">Radius check</span>
