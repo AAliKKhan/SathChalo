@@ -7,4 +7,4 @@
 - [x] 5: Implement `bookRide` with mandatory child details | Done when: booking school rides requires child info
 - [x] 6: Update UI: Search page toggle and School dropdown | Done when: parents can search by School
 - [x] 7: Update UI: Booking form and Driver dashboard badges | Done when: "Verified School Partner" and student info visible
-- [ ] Last: run `npm test` and `npm run build`, and verify manually | Done when: all tests green and build passes
+- [x] Last: run `npm test` and `npm run build`, and verify manually | Done when: all tests green and build passes
