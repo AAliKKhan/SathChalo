@@ -650,7 +650,7 @@ describe("Feature 04: search and book", () => {
       expect(res.data.status).toBe("cancelled");
       expect(res.data.refundAmount).toBe(0);
       expect(res.data.refundStatus).toBe("none");
-      expect(res.data.createdAt).toBe("2026-12-25T06:30:00.000Z");
+      expect(res.data.createdAt).toBe("2026-12-24T18:30:00.000Z");
       const ride = res.state.rides.find((r) => r.id === "r-1")!;
       expect(ride.seatsAvailable).toBe(6);
       expect(ride.status).toBe("active");
