@@ -211,7 +211,20 @@ export function demoLogin(state: AppState, role: Role): Result<User> {
   return { ok: true, data: user, state: next };
 }
 
+function previousDayISO(dateISO: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateISO ?? "").trim());
+  if (!match) return dateISO;
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  if (Number.isNaN(date.getTime())) return dateISO;
+  date.setUTCDate(date.getUTCDate() - 1);
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(date.getUTCDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 export function createSeedState(today: string): AppState {
+  const seedDay = previousDayISO(today);
   const state = emptyState();
   state.users = [
     { id: "u-1", role: "driver", name: "Ahmed Raza", phone: DEMO_DRIVER_PHONE },
@@ -225,7 +238,7 @@ export function createSeedState(today: string): AppState {
       cnicMasked: "42101-*******-7",
       licenseNo: "KHI-DL-44121",
       status: "verified",
-      verifiedAt: `${today}T06:00:00.000Z`,
+      verifiedAt: `${seedDay}T18:00:00.000Z`,
     },
     {
       id: "d-2",
@@ -233,7 +246,7 @@ export function createSeedState(today: string): AppState {
       cnicMasked: "42201-*******-2",
       licenseNo: "KHI-DL-90032",
       status: "verified",
-      verifiedAt: `${today}T06:00:00.000Z`,
+      verifiedAt: `${seedDay}T18:00:00.000Z`,
     },
   ];
   state.vehicles = [
@@ -276,7 +289,7 @@ export function createSeedState(today: string): AppState {
       womenOnly: false,
       ac: true,
       status: "active",
-      createdAt: `${today}T05:00:00.000Z`,
+      createdAt: `${seedDay}T18:00:00.000Z`,
     },
     {
       id: "r-2",
@@ -295,7 +308,7 @@ export function createSeedState(today: string): AppState {
       womenOnly: true,
       ac: true,
       status: "active",
-      createdAt: `${today}T05:00:00.000Z`,
+      createdAt: `${seedDay}T18:00:00.000Z`,
     },
   ];
   state.bookings = [
@@ -317,7 +330,7 @@ export function createSeedState(today: string): AppState {
       status: "confirmed",
       refundAmount: 0,
       refundStatus: "none",
-      createdAt: `${today}T06:30:00.000Z`,
+      createdAt: `${seedDay}T18:30:00.000Z`,
     },
   ];
   return state;

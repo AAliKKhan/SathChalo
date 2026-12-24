@@ -30,6 +30,15 @@ export function RouteMap({
 
   const pickup = pickupAreaId ? getArea(pickupAreaId) : undefined;
   const drop = dropAreaId ? getArea(dropAreaId) : undefined;
+  const pickupMarker =
+    pickup && pickup.id !== from.id && pickup.id !== to.id ? pickup : undefined;
+  const dropMarker = drop && drop.id !== from.id && drop.id !== to.id ? drop : undefined;
+  const halo = {
+    paintOrder: "stroke" as const,
+    stroke: "#ffffff",
+    strokeWidth: 3,
+    strokeLinejoin: "round" as const,
+  };
 
   const fromX = px(from.x);
   const fromY = py(from.y);
@@ -77,11 +86,11 @@ export function RouteMap({
         <circle key={a.id} cx={px(a.x)} cy={py(a.y)} r={3} fill="#cbd5e1" />
       ))}
 
-      {pickup ? (
-        <circle cx={px(pickup.x)} cy={py(pickup.y)} r={5.5} fill="#f59e0b" stroke="#ffffff" strokeWidth="2" />
+      {pickupMarker ? (
+        <circle cx={px(pickupMarker.x)} cy={py(pickupMarker.y)} r={5.5} fill="#f59e0b" stroke="#ffffff" strokeWidth="2" />
       ) : null}
-      {drop ? (
-        <circle cx={px(drop.x)} cy={py(drop.y)} r={5.5} fill="#2563eb" stroke="#ffffff" strokeWidth="2" />
+      {dropMarker ? (
+        <circle cx={px(dropMarker.x)} cy={py(dropMarker.y)} r={5.5} fill="#2563eb" stroke="#ffffff" strokeWidth="2" />
       ) : null}
 
       <circle cx={fromX} cy={fromY} r={6.5} fill="#059669" stroke="#ffffff" strokeWidth="2" />
@@ -94,6 +103,7 @@ export function RouteMap({
         fontSize="11"
         fontWeight="700"
         fill="#0f172a"
+        {...halo}
       >
         {from.name}
       </text>
@@ -104,32 +114,35 @@ export function RouteMap({
         fontSize="11"
         fontWeight="700"
         fill="#0f172a"
+        {...halo}
       >
         {to.name}
       </text>
 
-      {pickup ? (
+      {pickupMarker ? (
         <text
-          x={px(pickup.x)}
-          y={py(pickup.y) + 18}
-          textAnchor={anchorFor(px(pickup.x))}
+          x={px(pickupMarker.x)}
+          y={py(pickupMarker.y) + 18}
+          textAnchor={anchorFor(px(pickupMarker.x))}
           fontSize="10"
           fontWeight="700"
           fill="#b45309"
+          {...halo}
         >
-          Pickup: {pickup.name}
+          Pickup: {pickupMarker.name}
         </text>
       ) : null}
-      {drop ? (
+      {dropMarker ? (
         <text
-          x={px(drop.x)}
-          y={py(drop.y) - 10}
-          textAnchor={anchorFor(px(drop.x))}
+          x={px(dropMarker.x)}
+          y={py(dropMarker.y) - 10}
+          textAnchor={anchorFor(px(dropMarker.x))}
           fontSize="10"
           fontWeight="700"
           fill="#1d4ed8"
+          {...halo}
         >
-          Drop: {drop.name}
+          Drop: {dropMarker.name}
         </text>
       ) : null}
     </svg>
