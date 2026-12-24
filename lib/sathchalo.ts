@@ -328,18 +328,29 @@ const notBuilt = (): never => {
 type RegisterVehicleInput = { make: string; model: string; color: string; plate: string; seats: number };
 
 export function maskCnic(cnic: string): string | null {
-  void cnic;
-  return notBuilt();
+  const digits = String(cnic ?? "").replace(/[\s-]/g, "");
+  if (!/^\d{13}$/.test(digits)) return null;
+  return `${digits.slice(0, 5)}-*******-${digits.slice(12)}`;
 }
 
 export function normalizeLicense(value: string): string | null {
-  void value;
-  return notBuilt();
+  const normalized = String(value ?? "").trim().toUpperCase();
+  return /^[A-Z0-9-]{5,20}$/.test(normalized) ? normalized : null;
 }
 
 export function normalizePlate(value: string): string | null {
-  void value;
-  return notBuilt();
+  const normalized = String(value ?? "").trim().toUpperCase();
+  if (!/^[A-Z0-9-]{4,10}$/.test(normalized)) return null;
+  if (!/[A-Z]/.test(normalized) || !/[0-9]/.test(normalized)) return null;
+  return normalized;
+}
+
+export function driverForUser(state: AppState, userId: string): DriverProfile | undefined {
+  return state.drivers.find((d) => d.userId === userId);
+}
+
+export function vehicleForDriver(state: AppState, driverId: string): Vehicle | undefined {
+  return state.vehicles.find((v) => v.driverId === driverId);
 }
 
 export function registerDriver(
@@ -352,36 +363,89 @@ export function registerDriver(
     now?: string;
   },
 ): Result<{ driver: DriverProfile; vehicle: Vehicle }> {
-  void state;
-  void input;
-  return notBuilt();
+  void input.now;
+  const user = userById(state, input.userId);
+  if (!user) return fail("Sign in as a driver before registering.");
+  if (user.role !== "driver") return fail("Only driver accounts can register a vehicle.");
+  if (driverForUser(state, user.id)) return fail("This driver is already registered.");
+
+  const cnicMasked = maskCnic(input.cnic);
+  if (!cnicMasked) return fail("Enter a valid 13-digit CNIC.");
+
+  const licenseNo = normalizeLicense(input.licenseNo);
+  if (!licenseNo) {
+    return fail("Enter a valid license number (5 to 20 letters, numbers or dashes).");
+  }
+
+  const vehicle = input.vehicle;
+  const make = String(vehicle?.make ?? "").trim();
+  const model = String(vehicle?.model ?? "").trim();
+  const color = String(vehicle?.color ?? "").trim();
+  if (!make || make.length > 30) return fail("Vehicle make is required (up to 30 characters).");
+  if (!model || model.length > 30) return fail("Vehicle model is required (up to 30 characters).");
+  if (!color || color.length > 30) return fail("Vehicle color is required (up to 30 characters).");
+
+  const plate = normalizePlate(vehicle?.plate ?? "");
+  if (!plate) {
+    return fail(
+      "Enter a valid plate number (4 to 10 letters, numbers or dashes, with at least one letter and one digit).",
+    );
+  }
+
+  const seats = vehicle?.seats;
+  if (!Number.isInteger(seats) || seats < 2 || seats > 6) {
+    return fail("Vehicle seats must be a whole number from 2 to 6.");
+  }
+
+  if (state.vehicles.some((v) => v.plate === plate)) {
+    return fail("This plate number is already registered.");
+  }
+
+  const next = structuredClone(state);
+  const driver: DriverProfile = {
+    id: nextId("d", next.drivers.map((d) => d.id)),
+    userId: user.id,
+    cnicMasked,
+    licenseNo,
+    status: "pending",
+  };
+  const newVehicle: Vehicle = {
+    id: nextId("v", next.vehicles.map((v) => v.id)),
+    driverId: user.id,
+    make,
+    model,
+    color,
+    plate,
+    seats,
+    verified: false,
+  };
+  next.drivers.push(driver);
+  next.vehicles.push(newVehicle);
+  return { ok: true, data: { driver, vehicle: newVehicle }, state: next };
 }
 
 export function verifyDriver(
   state: AppState,
   userId: string,
-  now?: string,
+  now: string = new Date().toISOString(),
 ): Result<{ driver: DriverProfile; vehicle: Vehicle }> {
-  void state;
-  void userId;
-  void now;
-  return notBuilt();
-}
+  const profile = driverForUser(state, userId);
+  if (!profile) return fail("No driver profile found for this account.");
+  if (profile.status === "verified") return fail("This driver is already verified.");
+  if (!vehicleForDriver(state, userId)) return fail("No vehicle found for this driver.");
 
-export function driverForUser(state: AppState, userId: string): DriverProfile | undefined {
-  void state;
-  void userId;
-  return notBuilt();
-}
+  const next = structuredClone(state);
+  const nextProfile = driverForUser(next, userId)!;
+  const nextVehicle = vehicleForDriver(next, userId)!;
+  nextProfile.status = "verified";
+  nextProfile.verifiedAt = now;
+  nextVehicle.verified = true;
 
-export function vehicleForDriver(state: AppState, driverId: string): Vehicle | undefined {
-  void state;
-  void driverId;
-  return notBuilt();
+  return { ok: true, data: { driver: nextProfile, vehicle: nextVehicle }, state: next };
 }
 
 export function canPublishRides(state: AppState, userId: string): boolean {
-  void state;
-  void userId;
-  return notBuilt();
+  const profile = driverForUser(state, userId);
+  if (!profile || profile.status !== "verified") return false;
+  return Boolean(vehicleForDriver(state, userId)?.verified);
 }
