@@ -68,7 +68,7 @@ function stateWithPendingDriver(): { state: AppState; userId: string } {
       model: "Alto",
       color: "Red",
       plate: "ALT-222",
-      seats: 4,
+      seats: 2,
     },
     now: NOW,
   });
