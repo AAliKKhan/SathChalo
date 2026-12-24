@@ -1,6 +1,6 @@
 # Tasks: SathChalo Kids
 
-- [ ] 1: Create `lib/schools.ts` with 15 Karachi schools | Done when: file exists with valid coordinates
+- [x] 1: Create `lib/schools.ts` with 15 Karachi schools | Done when: file exists with valid coordinates
 - [ ] 2: Update `lib/sathchalo.ts` types and `emptyState/seedState` | Done when: `AppState` includes new school fields
 - [ ] 3: Implement `publishRide` logic for school rides | Done when: tests for school ride publishing pass
 - [ ] 4: Implement `searchRides` and `radiusCheck` for schools | Done when: school search returns matching rides within radius
