@@ -1,3 +1,5 @@
+import { getArea } from "./areas";
+
 export const STATE_VERSION = 1;
 export const DEMO_OTP = "1234";
 
@@ -448,4 +450,62 @@ export function canPublishRides(state: AppState, userId: string): boolean {
   const profile = driverForUser(state, userId);
   if (!profile || profile.status !== "verified") return false;
   return Boolean(vehicleForDriver(state, userId)?.verified);
+}
+
+export function isValidDateISO(dateISO: string): boolean {
+  void dateISO;
+  return notBuilt();
+}
+
+export function weekdayOf(dateISO: string): Weekday | null {
+  void dateISO;
+  return notBuilt();
+}
+
+export function matchesDate(ride: Ride, dateISO: string): boolean {
+  void ride;
+  void dateISO;
+  return notBuilt();
+}
+
+export function describeSchedule(ride: Ride): string {
+  void ride;
+  return notBuilt();
+}
+
+export function publishRide(
+  state: AppState,
+  input: {
+    driverId: string;
+    fromAreaId: string;
+    toAreaId: string;
+    scheduleType: ScheduleType;
+    days?: Weekday[];
+    date?: string;
+    time: string;
+    seatsTotal: number;
+    farePerSeat: number;
+    pickupRadiusKm: number;
+    dropRadiusKm: number;
+    womenOnly?: boolean;
+    ac?: boolean;
+    today: string;
+    now?: string;
+  },
+): Result<Ride> {
+  void state;
+  void input;
+  return notBuilt();
+}
+
+export function rideById(state: AppState, rideId: string): Ride | undefined {
+  void state;
+  void rideId;
+  return notBuilt();
+}
+
+export function ridesForDriver(state: AppState, driverId: string): Ride[] {
+  void state;
+  void driverId;
+  return notBuilt();
 }
