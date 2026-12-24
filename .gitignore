@@ -1,0 +1,15 @@
+# Packages, caches and secrets
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+coverage/
+.vercel/
+.env
+.env*.local
+.env*
+!
+npm-debug.log*
+.DS_Store
+*.local
