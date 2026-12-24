@@ -180,10 +180,10 @@ export default function HomePage() {
               <span className="feature-icon">
                 <ClockIcon />
               </span>
-              <h3>Full bookings can cancel</h3>
+              <h3>Cancel to free the seats</h3>
               <p>
-                A ride that fills up can be cancelled by its passenger, which frees the seats again.
-                Online bookings get a demo full refund, cash bookings get none.
+                A passenger can cancel a confirmed booking; the seats return to the ride and it can
+                be booked again. Online (demo) bookings get a full refund, cash bookings get none.
               </p>
             </div>
           </div>

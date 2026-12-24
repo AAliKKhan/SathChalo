@@ -87,6 +87,18 @@ export default function BookingsPage() {
               const pickupName = getArea(booking.pickupAreaId)?.name ?? booking.pickupAreaId;
               const dropName = getArea(booking.dropAreaId)?.name ?? booking.dropAreaId;
               const cancelled = booking.status === "cancelled";
+              const totalLabel = cancelled
+                ? booking.refundStatus === "refunded"
+                  ? "Refunded"
+                  : "Cancelled · nothing charged"
+                : booking.paymentStatus === "paid"
+                  ? "Paid"
+                  : "Due on ride";
+              const totalAmount = cancelled
+                ? booking.refundStatus === "refunded"
+                  ? booking.refundAmount
+                  : 0
+                : booking.fareTotal;
 
               return (
                 <article key={booking.id} className="card booking-card">
@@ -166,8 +178,8 @@ export default function BookingsPage() {
                           <span>{formatPkr(booking.platformFee)}</span>
                         </div>
                         <div className="receipt-row total">
-                          <span>{booking.paymentStatus === "paid" ? "Paid" : "Due on ride"}</span>
-                          <span>{formatPkr(booking.fareTotal)}</span>
+                          <span>{totalLabel}</span>
+                          <span>{formatPkr(totalAmount)}</span>
                         </div>
                       </div>
 

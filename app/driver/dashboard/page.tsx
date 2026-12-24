@@ -303,9 +303,18 @@ export default function DriverDashboardPage() {
                             Fare {formatPkr(booking.fareSubtotal)} + fee{" "}
                             {formatPkr(booking.platformFee)}
                           </span>
-                          <span className="muted small">
-                            You earn {formatPkr(booking.driverEarning)}
-                          </span>
+                          {booking.status === "confirmed" ? (
+                            <span className="muted small">
+                              You earn {formatPkr(booking.driverEarning)}
+                            </span>
+                          ) : (
+                            <span className="muted small">
+                              Not earned — cancelled
+                              {booking.refundStatus === "refunded"
+                                ? ` · refunded ${formatPkr(booking.refundAmount)} (demo)`
+                                : ""}
+                            </span>
+                          )}
                           <span className="muted small">{booking.id}</span>
                         </div>
                       </div>
