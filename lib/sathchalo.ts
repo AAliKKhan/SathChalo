@@ -1,4 +1,4 @@
-import { getArea } from "./areas";
+import { getArea, type Area } from "./areas";
 
 export const STATE_VERSION = 1;
 export const DEMO_OTP = "1234";
@@ -628,4 +628,90 @@ export function ridesForDriver(state: AppState, driverId: string): Ride[] {
       if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? 1 : -1;
       return idSuffix(b.id) - idSuffix(a.id);
     });
+}
+
+export function distanceKm(a: Area, b: Area): number {
+  void a;
+  void b;
+  return notBuilt();
+}
+
+export function quoteFare(farePerSeat: number, seats: number): FareQuote {
+  void farePerSeat;
+  void seats;
+  return notBuilt();
+}
+
+export function radiusCheck(ride: Ride, pickupAreaId: string, dropAreaId: string): RadiusCheck {
+  void ride;
+  void pickupAreaId;
+  void dropAreaId;
+  return notBuilt();
+}
+
+export function searchRides(
+  state: AppState,
+  input: {
+    date: string;
+    fromAreaId: string;
+    toAreaId: string;
+    seats: number;
+    acOnly?: boolean;
+    womenOnly?: boolean;
+    today: string;
+  },
+): Ride[] {
+  void state;
+  void input;
+  return notBuilt();
+}
+
+export function bookRide(
+  state: AppState,
+  input: {
+    rideId: string;
+    passengerId: string;
+    pickupAreaId: string;
+    dropAreaId: string;
+    seats: number;
+    travelDate: string;
+    paymentMethod: PaymentMethod;
+    today: string;
+    now?: string;
+  },
+): Result<Booking> {
+  void state;
+  void input;
+  return notBuilt();
+}
+
+export function cancelBooking(
+  state: AppState,
+  bookingId: string,
+  byUserId: string,
+  now?: string,
+): Result<Booking> {
+  void state;
+  void bookingId;
+  void byUserId;
+  void now;
+  return notBuilt();
+}
+
+export function bookingsForPassenger(state: AppState, passengerId: string): Booking[] {
+  void state;
+  void passengerId;
+  return notBuilt();
+}
+
+export function bookingsForDriver(state: AppState, driverId: string): Booking[] {
+  void state;
+  void driverId;
+  return notBuilt();
+}
+
+export function driverEarnings(state: AppState, driverId: string): number {
+  void state;
+  void driverId;
+  return notBuilt();
 }
