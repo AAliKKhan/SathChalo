@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useAppState } from "@/lib/store";
 import { searchRides, todayISO, userById } from "@/lib/sathchalo";
 import { AREAS, getArea } from "@/lib/areas";
@@ -41,7 +40,6 @@ export default function SearchPage() {
   });
   const fromName = getArea(fromAreaId)?.name ?? "From";
   const toName = getArea(toAreaId)?.name ?? "To";
-  const role = state.session?.role ?? null;
 
   return (
     <div className="page">
@@ -58,19 +56,6 @@ export default function SearchPage() {
               seats, fare and pickup/drop radius.
             </p>
           </div>
-          {role === "passenger" ? (
-            <Link href="/bookings" className="btn btn-ghost">
-              My bookings
-            </Link>
-          ) : role === "driver" ? (
-            <Link href="/driver/dashboard" className="btn btn-ghost">
-              Driver dashboard
-            </Link>
-          ) : (
-            <Link href="/login" className="btn btn-ghost">
-              Sign in to book
-            </Link>
-          )}
         </div>
 
         <section className="card search-card" aria-label="Search filters">
