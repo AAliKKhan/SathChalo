@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useAppState } from "@/lib/store";
 import { searchRides, todayISO, userById } from "@/lib/sathchalo";
 import { AREAS, getArea } from "@/lib/areas";
+import { SCHOOLS, getSchool } from "@/lib/schools";
 import { formatDate } from "@/lib/format";
 import { RideCard } from "@/components/RideCard";
 import { PageLoading } from "@/components/RoleGate";
@@ -14,6 +15,8 @@ export default function SearchPage() {
   const [date, setDate] = useState(() => todayISO());
   const [fromAreaId, setFromAreaId] = useState("gulshan-e-iqbal");
   const [toAreaId, setToAreaId] = useState("korangi");
+  const [category, setCategory] = useState<"carpool" | "school">("carpool");
+  const [schoolId, setSchoolId] = useState("");
   const [seats, setSeats] = useState("1");
   const [acOnly, setAcOnly] = useState(false);
   const [womenOnly, setWomenOnly] = useState(false);
@@ -36,10 +39,15 @@ export default function SearchPage() {
     seats: Number(seats),
     acOnly,
     womenOnly,
+    category,
+    schoolId: category === "school" ? schoolId : undefined,
     today,
   });
   const fromName = getArea(fromAreaId)?.name ?? "From";
-  const toName = getArea(toAreaId)?.name ?? "To";
+  const toName =
+    category === "school"
+      ? getSchool(schoolId)?.name ?? "To"
+      : getArea(toAreaId)?.name ?? "To";
 
   return (
     <div className="page">
@@ -92,22 +100,56 @@ export default function SearchPage() {
               </select>
             </div>
             <div className="field">
-              <label className="label" htmlFor="search-to">
-                To
+              <label className="label" htmlFor="search-category">
+                Ride type
               </label>
               <select
-                id="search-to"
+                id="search-category"
                 className="select"
-                value={toAreaId}
-                onChange={(e) => setToAreaId(e.target.value)}
+                value={category}
+                onChange={(e) => {
+                  setCategory(e.target.value as "carpool" | "school");
+                  setSchoolId("");
+                  setToAreaId("");
+                }}
               >
-                <option value="">Select town</option>
-                {AREAS.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name}
-                  </option>
-                ))}
+                <option value="carpool">Carpool</option>
+                <option value="school">School</option>
               </select>
+            </div>
+            <div className="field">
+              <label className="label" htmlFor="search-to">
+                {category === "school" ? "School" : "To"}
+              </label>
+              {category === "school" ? (
+                <select
+                  id="search-to"
+                  className="select"
+                  value={schoolId}
+                  onChange={(e) => setSchoolId(e.target.value)}
+                >
+                  <option value="">Select school</option>
+                  {SCHOOLS.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <select
+                  id="search-to"
+                  className="select"
+                  value={toAreaId}
+                  onChange={(e) => setToAreaId(e.target.value)}
+                >
+                  <option value="">Select town</option>
+                  {AREAS.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
             <div className="field">
               <label className="label" htmlFor="search-seats">
