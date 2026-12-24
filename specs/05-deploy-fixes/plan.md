@@ -28,7 +28,7 @@ Seed timestamps become:
 - `createSeedState(today)` uses `const seedDay = previousDayISO(today)` for the timestamps above.
 
 ## 5. Screens
-- Ride detail map: pickup marker/label drawn only when `pickupAreaId` differs from `ride.fromAreaId`; drop marker/label only when `dropAreaId` differs from `ride.toAreaId`. Text elements get `paintOrder="stroke"`, white stroke and rounded joins.
+- Ride detail map: pickup marker/label drawn only when `pickupAreaId` differs from both route towns; drop marker/label only when `dropAreaId` differs from both route towns. Text elements get `paintOrder="stroke"`, white stroke and rounded joins.
 - Search page: remove the right-hand role-based link from `.page-head`.
 
 ## 6. Test plan

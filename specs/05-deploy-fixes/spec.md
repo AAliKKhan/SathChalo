@@ -15,7 +15,7 @@ After deploying to Vercel, a first pass in a real browser found three demo probl
 
 ## 3. Rules
 - R42: Seed timestamps: seeded verification times and ride timestamps are placed at 18:00 UTC on the calendar day before the seed date, and the seeded booking at 18:30 UTC on that previous day. All other seed fields stay the same. This keeps the seed before any moment of the seed day in Karachi time, so items created on the seed day sort ahead in newest-first lists.
-- R43: Ride map labels: when the chosen pickup town is the ride's from town, no separate pickup marker or pickup label is drawn; when the chosen drop town is the ride's to town, no separate drop marker or drop label is drawn. All text drawn over the map has a white halo so it stays readable over the route line and circles.
+- R43: Ride map labels: when the chosen pickup town is either of the ride's route towns, no separate pickup marker or pickup label is drawn; when the chosen drop town is either route town, no separate drop marker or drop label is drawn. All text drawn over the map has a white halo so it stays readable over the route line and circles.
 - R44: Search header: the search page header does not repeat navigation links that are already in the top bar; only the page title, lead and filters remain.
 
 ## 4. Acceptance criteria
