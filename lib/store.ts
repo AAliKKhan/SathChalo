@@ -3,6 +3,8 @@
 import { useEffect, useSyncExternalStore } from "react";
 import {
   STATE_VERSION,
+  bookRide as bookRideRule,
+  cancelBooking as cancelBookingRule,
   createSeedState,
   demoLogin,
   login,
@@ -12,7 +14,9 @@ import {
   todayISO,
   verifyDriver as verifyDriverRule,
   type AppState,
+  type Booking,
   type DriverProfile,
+  type PaymentMethod,
   type Result,
   type Ride,
   type Role,
@@ -148,6 +152,20 @@ export const actions = {
     return run((state) =>
       publishRideRule(state, { ...input, today: todayISO(), now: nowISO() }),
     );
+  },
+  bookRide(input: {
+    rideId: string;
+    passengerId: string;
+    pickupAreaId: string;
+    dropAreaId: string;
+    seats: number;
+    travelDate: string;
+    paymentMethod: PaymentMethod;
+  }): Result<Booking> {
+    return run((state) => bookRideRule(state, { ...input, today: todayISO(), now: nowISO() }));
+  },
+  cancelBooking(bookingId: string, byUserId: string): Result<Booking> {
+    return run((state) => cancelBookingRule(state, bookingId, byUserId, nowISO()));
   },
   logout() {
     commit(logout(ensure()));

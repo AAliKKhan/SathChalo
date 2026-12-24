@@ -3,7 +3,17 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { actions } from "@/lib/store";
-import { driverForUser, ridesForDriver, vehicleForDriver } from "@/lib/sathchalo";
+import {
+  bookingsForDriver,
+  driverEarnings,
+  driverForUser,
+  rideById,
+  ridesForDriver,
+  userById,
+  vehicleForDriver,
+} from "@/lib/sathchalo";
+import { getArea } from "@/lib/areas";
+import { formatDate, formatPkr } from "@/lib/format";
 import { PageLoading, useRequireRole } from "@/components/RoleGate";
 import { RideCard } from "@/components/RideCard";
 import { CarIcon, CheckIcon, ShieldIcon } from "@/components/icons";
@@ -27,6 +37,8 @@ export default function DriverDashboardPage() {
   const rides = ridesForDriver(state, user.id);
   const activeRides = rides.filter((r) => r.status === "active");
   const openSeats = activeRides.reduce((sum, r) => sum + r.seatsAvailable, 0);
+  const driverBookings = bookingsForDriver(state, user.id);
+  const earnings = driverEarnings(state, user.id);
 
   function resetDemo() {
     actions.resetDemo();
@@ -154,11 +166,9 @@ export default function DriverDashboardPage() {
                 <div className="stat-note">Across active rides</div>
               </div>
               <div className="stat-card">
-                <div className="stat-label">Vehicle seats</div>
-                <div className="stat-value">{vehicle.seats}</div>
-                <div className="stat-note">
-                  {vehicle.make} {vehicle.model} · {vehicle.plate}
-                </div>
+                <div className="stat-label">Earnings</div>
+                <div className="stat-value">{formatPkr(earnings)}</div>
+                <div className="stat-note">Confirmed bookings only</div>
               </div>
             </div>
 
@@ -195,6 +205,112 @@ export default function DriverDashboardPage() {
                   {rides.map((ride) => (
                     <RideCard key={ride.id} ride={ride} />
                   ))}
+                </div>
+              )}
+            </section>
+
+            <section>
+              <div className="section-head">
+                <div>
+                  <h2 className="section-title">Bookings</h2>
+                  <p className="section-lead">
+                    Passengers who booked your rides, newest first. You earn the fare subtotal;
+                    cancelled bookings count zero.
+                  </p>
+                </div>
+              </div>
+
+              {driverBookings.length === 0 ? (
+                <div className="empty">
+                  <div className="empty-icon">
+                    <CarIcon />
+                  </div>
+                  <h3 className="empty-title">No bookings yet</h3>
+                  <p className="empty-text">
+                    When a passenger books a seat, their name, phone, travel date, pickup/drop towns
+                    and fare breakdown will show here.
+                  </p>
+                </div>
+              ) : (
+                <div>
+                  {driverBookings.map((booking) => {
+                    const passenger = userById(state, booking.passengerId);
+                    const passengerName = passenger?.name ?? "Passenger";
+                    const passengerInitials = passengerName
+                      .split(/\s+/)
+                      .slice(0, 2)
+                      .map((p) => p[0]?.toUpperCase() ?? "")
+                      .join("");
+                    const ride = rideById(state, booking.rideId);
+                    const routeFrom = getArea(ride?.fromAreaId ?? "")?.name ?? "?";
+                    const routeTo = getArea(ride?.toAreaId ?? "")?.name ?? "?";
+                    const pickupName =
+                      getArea(booking.pickupAreaId)?.name ?? booking.pickupAreaId;
+                    const dropName = getArea(booking.dropAreaId)?.name ?? booking.dropAreaId;
+
+                    return (
+                      <div
+                        key={booking.id}
+                        className={`booking-row${booking.status === "cancelled" ? " cancelled" : ""}`}
+                      >
+                        <div className="booking-passenger">
+                          <span className="avatar">{passengerInitials}</span>
+                          <div>
+                            <strong>{passengerName}</strong>
+                            <span>{passenger?.phone ?? "—"}</span>
+                          </div>
+                        </div>
+                        <div className="booking-grid">
+                          <div>
+                            <span className="booking-cell-label">Travel date</span>
+                            <span className="booking-cell-value">
+                              {formatDate(booking.travelDate)}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="booking-cell-label">Route</span>
+                            <span className="booking-cell-value">
+                              {routeFrom} → {routeTo}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="booking-cell-label">Pickup → Drop</span>
+                            <span className="booking-cell-value">
+                              {pickupName} → {dropName}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="booking-cell-label">Seats</span>
+                            <span className="booking-cell-value">{booking.seats}</span>
+                          </div>
+                          <div>
+                            <span className="booking-cell-label">Payment</span>
+                            <span className="booking-cell-value">
+                              {booking.paymentMethod === "online" ? "Online (demo)" : "Cash"} ·{" "}
+                              {booking.paymentStatus === "paid" ? "Paid" : "Pay on ride"}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="booking-cell-label">Status</span>
+                            <span className="booking-cell-value">
+                              {booking.status === "confirmed" ? "Confirmed" : "Cancelled"}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="booking-side">
+                          <strong>{formatPkr(booking.fareTotal)}</strong>
+                          <span className="muted small">
+                            Fare {formatPkr(booking.fareSubtotal)} + fee{" "}
+                            {formatPkr(booking.platformFee)}
+                          </span>
+                          <span className="muted small">
+                            You earn {formatPkr(booking.driverEarning)}
+                          </span>
+                          <span className="muted small">{booking.id}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </section>
