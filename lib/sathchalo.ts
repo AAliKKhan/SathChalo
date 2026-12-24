@@ -1,4 +1,4 @@
-import { getArea } from "./areas";
+import { getArea, type Area } from "./areas";
 
 export const STATE_VERSION = 1;
 export const DEMO_OTP = "1234";
@@ -628,4 +628,225 @@ export function ridesForDriver(state: AppState, driverId: string): Ride[] {
       if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? 1 : -1;
       return idSuffix(b.id) - idSuffix(a.id);
     });
+}
+
+export function distanceKm(a: Area, b: Area): number {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+export function quoteFare(farePerSeat: number, seats: number): FareQuote {
+  const fareSubtotal = farePerSeat * seats;
+  const platformFee = Math.round(fareSubtotal / 10);
+  return {
+    fareSubtotal,
+    platformFee,
+    fareTotal: fareSubtotal + platformFee,
+    driverEarning: fareSubtotal,
+  };
+}
+
+const RADIUS_EPS = 1e-9;
+
+export function radiusCheck(ride: Ride, pickupAreaId: string, dropAreaId: string): RadiusCheck {
+  const pickup = getArea(pickupAreaId);
+  const drop = getArea(dropAreaId);
+  const from = getArea(ride.fromAreaId);
+  const to = getArea(ride.toAreaId);
+  if (!pickup || !drop || !from || !to) {
+    return {
+      ok: false,
+      pickupDistanceKm: Infinity,
+      dropDistanceKm: Infinity,
+      pickupOk: false,
+      dropOk: false,
+      message: "Choose a valid pickup and drop area.",
+    };
+  }
+
+  const pickupDistanceKm = distanceKm(pickup, from);
+  const dropDistanceKm = distanceKm(drop, to);
+  const pickupOk = pickupDistanceKm <= ride.pickupRadiusKm + RADIUS_EPS;
+  const dropOk = dropDistanceKm <= ride.dropRadiusKm + RADIUS_EPS;
+  const ok = pickupOk && dropOk;
+  const message = ok
+    ? "Pickup and drop are within the radius."
+    : !pickupOk && !dropOk
+      ? "Pickup and drop are too far from the ride's route."
+      : !pickupOk
+        ? "Pickup is too far from the ride's from area."
+        : "Drop is too far from the ride's to area.";
+
+  return { ok, pickupDistanceKm, dropDistanceKm, pickupOk, dropOk, message };
+}
+
+export function searchRides(
+  state: AppState,
+  input: {
+    date: string;
+    fromAreaId: string;
+    toAreaId: string;
+    seats: number;
+    acOnly?: boolean;
+    womenOnly?: boolean;
+    today: string;
+  },
+): Ride[] {
+  const { date, fromAreaId, toAreaId, seats, today } = input;
+  if (!isValidDateISO(date) || date < today) return [];
+  if (!Number.isInteger(seats) || seats < 1 || seats > 6) return [];
+  if (!getArea(fromAreaId) || !getArea(toAreaId) || fromAreaId === toAreaId) return [];
+
+  const acOnly = input.acOnly === true;
+  const womenOnly = input.womenOnly === true;
+
+  return state.rides
+    .filter((ride) => {
+      if (ride.fromAreaId !== fromAreaId || ride.toAreaId !== toAreaId) return false;
+      if (ride.status !== "active") return false;
+      if (ride.seatsAvailable < seats) return false;
+      if (!matchesDate(ride, date)) return false;
+      if (acOnly && !ride.ac) return false;
+      if (womenOnly && !ride.womenOnly) return false;
+      if (!canPublishRides(state, ride.driverId)) return false;
+      if (vehicleForDriver(state, ride.driverId)?.id !== ride.vehicleId) return false;
+      return true;
+    })
+    .sort((a, b) => {
+      if (a.time !== b.time) return a.time < b.time ? -1 : 1;
+      return idSuffix(a.id) - idSuffix(b.id);
+    });
+}
+
+export function bookRide(
+  state: AppState,
+  input: {
+    rideId: string;
+    passengerId: string;
+    pickupAreaId: string;
+    dropAreaId: string;
+    seats: number;
+    travelDate: string;
+    paymentMethod: PaymentMethod;
+    today: string;
+    now?: string;
+  },
+): Result<Booking> {
+  const passenger = userById(state, input.passengerId);
+  if (!passenger || passenger.role !== "passenger") {
+    return fail("Sign in as a passenger to book a seat.");
+  }
+
+  const ride = rideById(state, input.rideId);
+  if (!ride) return fail("This ride was not found.");
+  if (ride.status !== "active") return fail("This ride is full.");
+
+  if (!isValidDateISO(input.travelDate)) return fail("Choose a valid travel date.");
+  if (input.travelDate < input.today) return fail("Travel date cannot be in the past.");
+  if (!matchesDate(ride, input.travelDate)) return fail("This ride does not run on that date.");
+
+  const seats = input.seats;
+  if (!Number.isInteger(seats) || seats < 1) return fail("Choose at least 1 seat.");
+  if (seats > ride.seatsAvailable) {
+    return fail(
+      `Only ${ride.seatsAvailable} ${ride.seatsAvailable === 1 ? "seat is" : "seats are"} left on this ride.`,
+    );
+  }
+
+  if (input.paymentMethod !== "online" && input.paymentMethod !== "cash") {
+    return fail("Choose online payment or cash.");
+  }
+
+  if (!getArea(input.pickupAreaId) || !getArea(input.dropAreaId)) {
+    return fail("Choose a valid pickup and drop area.");
+  }
+  const check = radiusCheck(ride, input.pickupAreaId, input.dropAreaId);
+  if (!check.ok) return fail(check.message);
+
+  const quote = quoteFare(ride.farePerSeat, seats);
+  const next = structuredClone(state);
+  const booking: Booking = {
+    id: nextId("b", next.bookings.map((b) => b.id)),
+    rideId: ride.id,
+    driverId: ride.driverId,
+    passengerId: passenger.id,
+    travelDate: input.travelDate,
+    pickupAreaId: input.pickupAreaId,
+    dropAreaId: input.dropAreaId,
+    seats,
+    fareSubtotal: quote.fareSubtotal,
+    platformFee: quote.platformFee,
+    fareTotal: quote.fareTotal,
+    driverEarning: quote.driverEarning,
+    paymentMethod: input.paymentMethod,
+    paymentStatus: input.paymentMethod === "online" ? "paid" : "pay_on_ride",
+    status: "confirmed",
+    refundAmount: 0,
+    refundStatus: "none",
+    createdAt: input.now ?? new Date().toISOString(),
+  };
+  next.bookings.push(booking);
+
+  const nextRide = next.rides.find((r) => r.id === ride.id)!;
+  nextRide.seatsAvailable = ride.seatsAvailable - seats;
+  nextRide.status = nextRide.seatsAvailable === 0 ? "full" : "active";
+
+  return { ok: true, data: booking, state: next };
+}
+
+export function cancelBooking(
+  state: AppState,
+  bookingId: string,
+  byUserId: string,
+  now?: string,
+): Result<Booking> {
+  void now;
+  const booking = state.bookings.find((b) => b.id === bookingId);
+  if (!booking) return fail("Booking not found.");
+  if (booking.passengerId !== byUserId) {
+    return fail("Only the passenger who booked can cancel this booking.");
+  }
+  if (booking.status !== "confirmed") return fail("This booking is already cancelled.");
+
+  const next = structuredClone(state);
+  const nextBooking = next.bookings.find((b) => b.id === bookingId)!;
+  nextBooking.status = "cancelled";
+  if (nextBooking.paymentMethod === "online") {
+    nextBooking.refundAmount = nextBooking.fareTotal;
+    nextBooking.refundStatus = "refunded";
+  } else {
+    nextBooking.refundAmount = 0;
+    nextBooking.refundStatus = "none";
+  }
+
+  const nextRide = next.rides.find((r) => r.id === nextBooking.rideId);
+  if (nextRide) {
+    nextRide.seatsAvailable = Math.min(
+      nextRide.seatsTotal,
+      nextRide.seatsAvailable + nextBooking.seats,
+    );
+    if (nextRide.status === "full" && nextRide.seatsAvailable > 0) nextRide.status = "active";
+  }
+
+  return { ok: true, data: nextBooking, state: next };
+}
+
+function sortBookingsNewest(bookings: Booking[]): Booking[] {
+  return bookings.sort((a, b) => {
+    if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? 1 : -1;
+    return idSuffix(b.id) - idSuffix(a.id);
+  });
+}
+
+export function bookingsForPassenger(state: AppState, passengerId: string): Booking[] {
+  return sortBookingsNewest(state.bookings.filter((b) => b.passengerId === passengerId));
+}
+
+export function bookingsForDriver(state: AppState, driverId: string): Booking[] {
+  return sortBookingsNewest(state.bookings.filter((b) => b.driverId === driverId));
+}
+
+export function driverEarnings(state: AppState, driverId: string): number {
+  return state.bookings
+    .filter((b) => b.driverId === driverId && b.status === "confirmed")
+    .reduce((sum, b) => sum + b.driverEarning, 0);
 }
