@@ -7,15 +7,19 @@ import {
   demoLogin,
   login,
   logout,
+  publishRide as publishRideRule,
   registerDriver as registerDriverRule,
   todayISO,
   verifyDriver as verifyDriverRule,
   type AppState,
   type DriverProfile,
   type Result,
+  type Ride,
   type Role,
+  type ScheduleType,
   type User,
   type Vehicle,
+  type Weekday,
 } from "./sathchalo";
 
 const STORAGE_KEY = "sathchalo:v1";
@@ -125,6 +129,25 @@ export const actions = {
   },
   verifyDriver(userId: string): Result<{ driver: DriverProfile; vehicle: Vehicle }> {
     return run((state) => verifyDriverRule(state, userId, nowISO()));
+  },
+  publishRide(input: {
+    driverId: string;
+    fromAreaId: string;
+    toAreaId: string;
+    scheduleType: ScheduleType;
+    days?: Weekday[];
+    date?: string;
+    time: string;
+    seatsTotal: number;
+    farePerSeat: number;
+    pickupRadiusKm: number;
+    dropRadiusKm: number;
+    womenOnly?: boolean;
+    ac?: boolean;
+  }): Result<Ride> {
+    return run((state) =>
+      publishRideRule(state, { ...input, today: todayISO(), now: nowISO() }),
+    );
   },
   logout() {
     commit(logout(ensure()));
