@@ -1,4 +1,5 @@
 import { getArea, type Area } from "./areas";
+import { getSchool } from "./schools";
 
 export const STATE_VERSION = 1;
 export const DEMO_OTP = "1234";
@@ -8,6 +9,8 @@ export const DEMO_DRIVER_2_PHONE = "03019876543";
 export const DEMO_PASSENGER_PHONE = "03007654321";
 
 export type Role = "driver" | "passenger";
+export type RideCategory = "carpool" | "school";
+export type Shift = "morning" | "afternoon" | "both";
 export type ScheduleType = "daily" | "weekdays" | "oneoff";
 export type Weekday = "Mon" | "Tue" | "Wed" | "Thu" | "Fri" | "Sat" | "Sun";
 export const WEEKDAYS: Weekday[] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -27,6 +30,7 @@ export interface DriverProfile {
   licenseNo: string;
   status: "pending" | "verified";
   verifiedAt?: string;
+  schoolAuthorized?: boolean;
 }
 
 export interface Vehicle {
@@ -46,6 +50,9 @@ export interface Ride {
   vehicleId: string;
   fromAreaId: string;
   toAreaId: string;
+  category?: RideCategory;
+  schoolId?: string;
+  shift?: Shift;
   scheduleType: ScheduleType;
   days: Weekday[];
   date?: string;
@@ -80,6 +87,8 @@ export interface Booking {
   refundAmount: number;
   refundStatus: "refunded" | "none";
   createdAt: string;
+  childName?: string;
+  childGrade?: string;
 }
 
 export interface Session {
@@ -239,6 +248,7 @@ export function createSeedState(today: string): AppState {
       licenseNo: "KHI-DL-44121",
       status: "verified",
       verifiedAt: `${seedDay}T18:00:00.000Z`,
+      schoolAuthorized: true,
     },
     {
       id: "d-2",
@@ -247,6 +257,7 @@ export function createSeedState(today: string): AppState {
       licenseNo: "KHI-DL-90032",
       status: "verified",
       verifiedAt: `${seedDay}T18:00:00.000Z`,
+      schoolAuthorized: false,
     },
   ];
   state.vehicles = [
@@ -278,6 +289,7 @@ export function createSeedState(today: string): AppState {
       vehicleId: "v-1",
       fromAreaId: "gulshan-e-iqbal",
       toAreaId: "korangi",
+      category: "carpool",
       scheduleType: "daily",
       days: [],
       time: "07:30",
@@ -297,6 +309,7 @@ export function createSeedState(today: string): AppState {
       vehicleId: "v-2",
       fromAreaId: "north-nazimabad",
       toAreaId: "clifton",
+      category: "carpool",
       scheduleType: "daily",
       days: [],
       time: "08:00",
@@ -465,6 +478,15 @@ export function canPublishRides(state: AppState, userId: string): boolean {
   return Boolean(vehicleForDriver(state, userId)?.verified);
 }
 
+export function canPublishSchoolRides(state: AppState, userId: string): boolean {
+  if (!canPublishRides(state, userId)) return false;
+  return driverForUser(state, userId)?.schoolAuthorized === true;
+}
+
+export function monthlyFareEstimate(farePerSeat: number, seats: number = 1): number {
+  return farePerSeat * seats * 22;
+}
+
 function daysInMonth(year: number, month: number): number {
   if (month === 2) {
     const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
@@ -524,6 +546,9 @@ export function publishRide(
     driverId: string;
     fromAreaId: string;
     toAreaId: string;
+    category?: RideCategory;
+    schoolId?: string;
+    shift?: Shift;
     scheduleType: ScheduleType;
     days?: Weekday[];
     date?: string;
@@ -538,6 +563,7 @@ export function publishRide(
     now?: string;
   },
 ): Result<Ride> {
+  const category: RideCategory = input.category ?? "carpool";
   if (!canPublishRides(state, input.driverId)) {
     return fail("Only verified drivers with a verified vehicle can publish rides.");
   }
@@ -545,9 +571,28 @@ export function publishRide(
   const vehicle = vehicleForDriver(state, input.driverId)!;
 
   if (!getArea(input.fromAreaId)) return fail("Choose a valid pickup town.");
-  if (!getArea(input.toAreaId)) return fail("Choose a valid destination town.");
-  if (input.fromAreaId === input.toAreaId) {
-    return fail("Pickup and destination towns must be different.");
+
+  let resolvedToAreaId = input.toAreaId;
+  let schoolId: string | undefined;
+  let shift: Shift | undefined;
+
+  if (category === "school") {
+    if (!canPublishSchoolRides(state, input.driverId)) {
+      return fail("Only authorized school partners can publish school rides.");
+    }
+    const school = input.schoolId ? getSchool(input.schoolId) : undefined;
+    if (!school) return fail("Choose a valid school destination.");
+    if (input.shift !== "morning" && input.shift !== "afternoon" && input.shift !== "both") {
+      return fail("Choose a shift (Morning, Afternoon, or Both).");
+    }
+    schoolId = school.id;
+    shift = input.shift;
+    resolvedToAreaId = school.id;
+  } else {
+    if (!getArea(input.toAreaId)) return fail("Choose a valid destination town.");
+    if (input.fromAreaId === input.toAreaId) {
+      return fail("Pickup and destination towns must be different.");
+    }
   }
 
   const { scheduleType } = input;
@@ -606,7 +651,8 @@ export function publishRide(
     driverId: input.driverId,
     vehicleId: vehicle.id,
     fromAreaId: input.fromAreaId,
-    toAreaId: input.toAreaId,
+    toAreaId: resolvedToAreaId,
+    ...(category === "school" ? { category, schoolId, shift } : {}),
     scheduleType,
     days,
     date,
@@ -662,9 +708,9 @@ const RADIUS_EPS = 1e-9;
 
 export function radiusCheck(ride: Ride, pickupAreaId: string, dropAreaId: string): RadiusCheck {
   const pickup = getArea(pickupAreaId);
-  const drop = getArea(dropAreaId);
+  const drop = ride.category === "school" ? getSchool(dropAreaId) ?? getArea(dropAreaId) : getArea(dropAreaId);
   const from = getArea(ride.fromAreaId);
-  const to = getArea(ride.toAreaId);
+  const to = ride.category === "school" && ride.schoolId ? getSchool(ride.schoolId) : getArea(ride.toAreaId);
   if (!pickup || !drop || !from || !to) {
     return {
       ok: false,
@@ -701,12 +747,45 @@ export function searchRides(
     seats: number;
     acOnly?: boolean;
     womenOnly?: boolean;
+    category?: RideCategory;
+    schoolId?: string;
+    shift?: Shift;
     today: string;
   },
 ): Ride[] {
   const { date, fromAreaId, toAreaId, seats, today } = input;
+  const category: RideCategory = input.category ?? "carpool";
   if (!isValidDateISO(date) || date < today) return [];
   if (!Number.isInteger(seats) || seats < 1 || seats > 6) return [];
+
+  if (category === "school") {
+    const home = getArea(fromAreaId);
+    const school = input.schoolId ? getSchool(input.schoolId) : undefined;
+    if (!home || !school) return [];
+
+    const acOnly = input.acOnly === true;
+    return state.rides
+      .filter((ride) => {
+        if (ride.category !== "school") return false;
+        if (ride.schoolId !== school.id) return false;
+        if (input.shift && ride.shift !== input.shift && ride.shift !== "both") return false;
+        if (ride.status !== "active") return false;
+        if (ride.seatsAvailable < seats) return false;
+        if (!matchesDate(ride, date)) return false;
+        if (acOnly && !ride.ac) return false;
+        if (!canPublishSchoolRides(state, ride.driverId)) return false;
+        if (vehicleForDriver(state, ride.driverId)?.id !== ride.vehicleId) return false;
+        const from = getArea(ride.fromAreaId);
+        if (!from) return false;
+        if (distanceKm(home, from) > ride.pickupRadiusKm + RADIUS_EPS) return false;
+        return true;
+      })
+      .sort((a, b) => {
+        if (a.time !== b.time) return a.time < b.time ? -1 : 1;
+        return idSuffix(a.id) - idSuffix(b.id);
+      });
+  }
+
   if (!getArea(fromAreaId) || !getArea(toAreaId) || fromAreaId === toAreaId) return [];
 
   const acOnly = input.acOnly === true;
@@ -714,6 +793,7 @@ export function searchRides(
 
   return state.rides
     .filter((ride) => {
+      if ((ride.category ?? "carpool") !== "carpool") return false;
       if (ride.fromAreaId !== fromAreaId || ride.toAreaId !== toAreaId) return false;
       if (ride.status !== "active") return false;
       if (ride.seatsAvailable < seats) return false;
@@ -740,6 +820,8 @@ export function bookRide(
     seats: number;
     travelDate: string;
     paymentMethod: PaymentMethod;
+    childName?: string;
+    childGrade?: string;
     today: string;
     now?: string;
   },
@@ -769,7 +851,26 @@ export function bookRide(
     return fail("Choose online payment or cash.");
   }
 
-  if (!getArea(input.pickupAreaId) || !getArea(input.dropAreaId)) {
+  let childName: string | undefined;
+  let childGrade: string | undefined;
+  if (ride.category === "school") {
+    const trimmedName = String(input.childName ?? "").trim();
+    if (trimmedName.length < 2 || trimmedName.length > 40) {
+      return fail("Enter the child's name.");
+    }
+    const trimmedGrade = String(input.childGrade ?? "").trim();
+    if (!trimmedGrade) {
+      return fail("Enter the child's grade.");
+    }
+    childName = trimmedName;
+    childGrade = trimmedGrade;
+  }
+
+  const validDrop =
+    ride.category === "school"
+      ? Boolean(getSchool(input.dropAreaId) ?? getArea(input.dropAreaId))
+      : Boolean(getArea(input.dropAreaId));
+  if (!getArea(input.pickupAreaId) || !validDrop) {
     return fail("Choose a valid pickup and drop area.");
   }
   const check = radiusCheck(ride, input.pickupAreaId, input.dropAreaId);
@@ -796,6 +897,8 @@ export function bookRide(
     refundAmount: 0,
     refundStatus: "none",
     createdAt: input.now ?? new Date().toISOString(),
+    childName,
+    childGrade,
   };
   next.bookings.push(booking);
 

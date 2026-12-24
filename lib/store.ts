@@ -161,6 +161,8 @@ export const actions = {
     seats: number;
     travelDate: string;
     paymentMethod: PaymentMethod;
+    childName?: string;
+    childGrade?: string;
   }): Result<Booking> {
     return run((state) => bookRideRule(state, { ...input, today: todayISO(), now: nowISO() }));
   },
