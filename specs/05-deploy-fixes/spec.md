@@ -1,7 +1,7 @@
 # Spec: Deploy fixes (seed order, map labels, header)
 
 - Feature: 05 Deploy fixes
-- Status: Checked
+- Status: Done
 
 > A spec says WHAT and WHY. Do not write code, file names or libraries here.
 

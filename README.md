@@ -17,12 +17,16 @@ All four planned features are built and merged through pull requests:
 
 Specs, plans and task checklists live in `specs/`; the rules contract is in `AGENTS.md` section 10.
 
+Live demo (Vercel): https://sathchalo-delta.vercel.app
+
+A post-deploy browser pass fixed three demo issues on `change/01-seed-timestamps-map-labels`: seed timestamps now sit the evening before the demo day so newest-first lists stay right early in the morning, map labels are no longer duplicated or overlapping, and cancelled bookings show clear refund / not-earned wording.
+
 ## Quick start
 
 ```bash
 npm install
 npm run dev      # http://localhost:3000
-npm test         # Vitest rules tests (265)
+npm test         # Vitest rules tests (269)
 npx tsc --noEmit # type check
 npm run build    # production build
 ```
@@ -71,7 +75,7 @@ Mock OTP: `1234` (shown on screen). Demo buttons on the sign-in page sign in the
 - `lib/areas.ts` — 20 Karachi towns with km coordinates
 - `lib/format.ts` — PKR and date display helpers
 - `lib/store.ts` — the only `localStorage` access, state hook and actions
-- `tests/` — 265 Vitest tests named with spec acceptance IDs
+- `tests/` — 269 Vitest tests named with spec acceptance IDs
 - `specs/` — one folder per feature: `spec.md`, `plan.md`, `tasks.md`
 
 ## Demo honesty

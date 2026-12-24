@@ -11,6 +11,7 @@ specs/
   02-driver-registration/
   03-rides/
   04-search-book/
+  05-deploy-fixes/
 ```
 
 - `_templates/` has empty files to copy when a feature branch starts.
